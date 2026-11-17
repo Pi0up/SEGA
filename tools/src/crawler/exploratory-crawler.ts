@@ -18,6 +18,9 @@ export interface ExploratoryCrawlerOptions {
   sameOrigin?: boolean;
   allowedPatterns?: string[];
   disallowedPatterns?: string[];
+  interactive?: boolean;
+  scroll?: boolean;
+  maxInteractionsPerPage?: number;
   wcag?: {
     enabled: boolean;
     standard?: string;
@@ -92,7 +95,10 @@ export async function runExploratoryCrawl(
           crawlOptions: {
             sameOrigin,
             allowedPatterns: options.allowedPatterns,
-            disallowedPatterns: options.disallowedPatterns
+            disallowedPatterns: options.disallowedPatterns,
+            interactive: options.interactive,
+            scroll: options.scroll,
+            maxInteractionsPerPage: options.maxInteractionsPerPage
           },
           nextId
         });
@@ -119,7 +125,8 @@ export async function runExploratoryCrawl(
           durationMs: pageResult.durationMs,
           findingsCount: pageResult.findings.length,
           wcagViolationsCount: pageResult.wcag?.violationsCount,
-          screenshots: pageResult.screenshots
+          screenshots: pageResult.screenshots,
+          discoveredLinksCount: pageResult.discoveredLinks.length
         });
 
         rawFindings.push(...pageResult.findings);
@@ -159,7 +166,11 @@ export async function runExploratoryCrawl(
     maxPages,
     maxDepth,
     totalPagesExplored: exploredPages.length,
-    pages: exploredPages
+    pages: exploredPages,
+    interactiveDiscovery: {
+      scrollEnabled: options.scroll !== false,
+      buttonInteractionsEnabled: options.interactive !== false
+    }
   };
 
   return {

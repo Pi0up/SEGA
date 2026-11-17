@@ -202,6 +202,7 @@ export interface ExploredPage {
     desktop?: string;
     mobile?: string;
   };
+  discoveredLinksCount?: number;
 }
 
 export interface CrawlSummary {
@@ -210,6 +211,10 @@ export interface CrawlSummary {
   maxDepth: number;
   totalPagesExplored: number;
   pages: ExploredPage[];
+  interactiveDiscovery?: {
+    scrollEnabled: boolean;
+    buttonInteractionsEnabled: boolean;
+  };
 }
 
 export interface AuditScreenshotData {

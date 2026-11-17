@@ -5,6 +5,7 @@ import * as fs from 'fs';
 import { Finding, WcagReportData } from '../types';
 import { runWcagAnalysis } from '../wcag';
 import { extractLinksFromPage } from './link-extractor';
+import { scrollPageForLazyContent, interactAndDiscoverUrls } from './interactive-explorer';
 import { captureAndSaveScreenshot } from '../visual';
 
 export interface PageAuditOptions {
@@ -20,6 +21,9 @@ export interface PageAuditOptions {
     sameOrigin?: boolean;
     allowedPatterns?: string[];
     disallowedPatterns?: string[];
+    interactive?: boolean;
+    scroll?: boolean;
+    maxInteractionsPerPage?: number;
   };
   nextId: () => string;
 }
@@ -107,13 +111,42 @@ export async function auditSinglePage(
     const savedDesktop = await captureAndSaveScreenshot(desktopPage, desktopScreenshot, { fullPage: false });
     desktopScreenshot = savedDesktop.fullPath;
 
-    // Extraction des liens éligibles pour le crawler
-    discoveredLinks = await extractLinksFromPage(
+    // Défilement progressif pour déclencher le lazy-loading, scroll infini et révéler les éléments différés
+    const shouldScroll = options.crawlOptions?.scroll !== false;
+    if (shouldScroll) {
+      await scrollPageForLazyContent(desktopPage);
+    }
+
+    // Extraction des liens et cibles interactives (a[href], boutons avec data-href/onclick/routerLink)
+    const initialDiscovered = await extractLinksFromPage(
       desktopPage,
       options.url,
       options.startOrigin,
       options.crawlOptions
     );
+
+    const allDiscovered = new Set<string>(initialDiscovered);
+
+    // Exploration interactive active (clic sur menus déroulants, accordéons, onglets, boutons)
+    const shouldInteract = options.crawlOptions?.interactive !== false;
+    if (shouldInteract) {
+      const dynamicUrls = await interactAndDiscoverUrls(
+        desktopPage,
+        options.url,
+        options.startOrigin,
+        {
+          sameOrigin: options.crawlOptions?.sameOrigin,
+          allowedPatterns: options.crawlOptions?.allowedPatterns,
+          disallowedPatterns: options.crawlOptions?.disallowedPatterns,
+          maxInteractions: options.crawlOptions?.maxInteractionsPerPage
+        }
+      );
+      for (const u of dynamicUrls) {
+        allDiscovered.add(u);
+      }
+    }
+
+    discoveredLinks = Array.from(allDiscovered);
 
     // Heuristique Axe 5 : Console errors
     if (consoleErrors.length > 0) {

@@ -16,6 +16,9 @@ export interface CrawlOptions {
   sameOrigin?: boolean;
   allowedPatterns?: string[];
   disallowedPatterns?: string[];
+  interactive?: boolean;
+  scroll?: boolean;
+  maxInteractionsPerPage?: number;
 }
 
 export interface ProbeOptions {
@@ -50,6 +53,9 @@ export async function runPlaywrightProbe(options: ProbeOptions): Promise<ProbeRe
       sameOrigin: options.crawl.sameOrigin,
       allowedPatterns: options.crawl.allowedPatterns,
       disallowedPatterns: options.crawl.disallowedPatterns,
+      interactive: options.crawl.interactive,
+      scroll: options.crawl.scroll,
+      maxInteractionsPerPage: options.crawl.maxInteractionsPerPage,
       wcag: options.wcag
     });
   }

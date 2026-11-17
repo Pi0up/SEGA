@@ -109,6 +109,15 @@ export function buildMarkdownReport(data: AuditReportData): string {
     lines.push(
       `L'audit a exploré **${data.crawl.totalPagesExplored} pages** de l'application selon un parcours heuristique automatisé (profondeur max : ${data.crawl.maxDepth}).`
     );
+    const features: string[] = ['Liens hypertexte (<a href>)'];
+    if (data.crawl.interactiveDiscovery?.buttonInteractionsEnabled !== false) {
+      features.push('Boutons & Menus interactifs (clics, onglets, accordéons, SPA)');
+    }
+    if (data.crawl.interactiveDiscovery?.scrollEnabled !== false) {
+      features.push('Défilement progressif (Scroll / Lazy-loading)');
+    }
+    lines.push(``);
+    lines.push(`> 🔍 **Mécanismes d'exploration actifs :** ${features.join(' · ')}`);
     lines.push(``);
     lines.push(`| # | Page (Chemin / URL) | Titre de la page | Profondeur | Problèmes SEGA | Violations WCAG | Captures |`);
     lines.push(`| :---: | :--- | :--- | :---: | :---: | :---: | :--- |`);

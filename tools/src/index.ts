@@ -27,6 +27,9 @@ program
   .option('-p, --max-pages <number>', 'Nombre maximal de pages à explorer en mode crawl', '5')
   .option('-d, --max-depth <number>', 'Profondeur maximale de navigation en mode crawl', '2')
   .option('--no-same-origin', 'Autoriser l exploration hors du domaine d origine')
+  .option('--no-interactive', 'Désactiver le clic exploratoire sur les boutons, onglets et menus')
+  .option('--no-scroll', 'Désactiver le défilement progressif (lazy-load / scroll infini)')
+  .option('--max-interactions <number>', 'Nombre maximal d interactions par page en mode crawl', '12')
   .option('-a, --ai', 'Activer l analyse ergonomique qualitative par IA (regard humain)', false)
   .option('--ai-provider <provider>', 'Fournisseur d IA pour l analyse (gemini, openai, anthropic)', 'gemini')
   .option('--ai-model <model>', 'Modèle d IA spécifique à utiliser')
@@ -68,7 +71,10 @@ program
               enabled: true,
               maxPages,
               maxDepth,
-              sameOrigin: options.sameOrigin !== false
+              sameOrigin: options.sameOrigin !== false,
+              interactive: options.interactive !== false,
+              scroll: options.scroll !== false,
+              maxInteractionsPerPage: parseInt(options.maxInteractions || '12', 10)
             }
           : undefined,
         ai: isAiEnabled

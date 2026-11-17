@@ -169,7 +169,70 @@ export function isValidCrawlTarget(
 }
 
 /**
- * Extrait tous les liens valides et éligibles depuis le DOM d'une page
+ * Extrait les cibles d'URL potentielles depuis les attributs d'un élément (bouton, lien, div cliquable)
+ */
+export function extractUrlsFromAttributes(attrs: Record<string, string | null | undefined>): string[] {
+  const found: string[] = [];
+  const targetKeys = [
+    'href',
+    'data-href',
+    'data-url',
+    'data-to',
+    'data-target',
+    'data-path',
+    'data-link',
+    'data-route',
+    'data-navigate',
+    'routerlink',
+    'ng-reflect-router-link',
+    'formaction'
+  ];
+
+  for (const key of targetKeys) {
+    const val = attrs[key];
+    if (val && typeof val === 'string') {
+      const trimmed = val.trim();
+      if (
+        trimmed &&
+        !trimmed.startsWith('#') &&
+        !trimmed.startsWith('javascript:') &&
+        !trimmed.startsWith('mailto:') &&
+        !trimmed.startsWith('tel:')
+      ) {
+        found.push(trimmed);
+      }
+    }
+  }
+
+  const onclick = attrs['onclick'];
+  if (onclick && typeof onclick === 'string') {
+    const regexes = [
+      /(?:window\.)?location(?:\.href)?\s*=\s*['"`]([^'"`]+)['"`]/gi,
+      /(?:window\.)?location\.(?:assign|replace)\(\s*['"`]([^'"`]+)['"`]/gi,
+      /window\.open\(\s*['"`]([^'"`]+)['"`]/gi,
+      /(?:router\.push|navigate)\(\s*['"`]([^'"`]+)['"`]/gi,
+      /history\.(?:pushState|replaceState)\([^,]+,[^,]+,\s*['"`]([^'"`]+)['"`]/gi
+    ];
+
+    for (const re of regexes) {
+      let match: RegExpExecArray | null;
+      while ((match = re.exec(onclick)) !== null) {
+        if (match[1]) {
+          const raw = match[1].trim();
+          if (raw && !raw.startsWith('#') && !raw.startsWith('javascript:')) {
+            found.push(raw);
+          }
+        }
+      }
+    }
+  }
+
+  return found;
+}
+
+/**
+ * Extrait tous les liens et cibles interactives valides et éligibles depuis le DOM d'une page
+ * (balises <a>, mais aussi boutons avec data-href, onclick, routerLink, etc.)
  */
 export async function extractLinksFromPage(
   page: Page,
@@ -182,17 +245,78 @@ export async function extractLinksFromPage(
   }
 ): Promise<string[]> {
   try {
-    const rawHrefs = await page.evaluate(() => {
+    const rawTargets = await page.evaluate(() => {
+      const results: string[] = [];
+      const attrNames = [
+        'href',
+        'data-href',
+        'data-url',
+        'data-to',
+        'data-target',
+        'data-path',
+        'data-link',
+        'data-route',
+        'data-navigate',
+        'routerlink',
+        'ng-reflect-router-link',
+        'formaction'
+      ];
+
+      // 1. Tous les liens <a[href]>
       const anchors = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href]'));
-      return anchors
-        .map((a) => a.getAttribute('href') || '')
-        .filter((href) => href && !href.startsWith('#') && !href.startsWith('javascript:') && !href.startsWith('mailto:') && !href.startsWith('tel:'));
+      for (const a of anchors) {
+        const href = a.getAttribute('href');
+        if (href) results.push(href);
+      }
+
+      // 2. Boutons et éléments interactifs avec attributs de routage/navigation
+      const interactiveSelector =
+        'button, [role="button"], [role="link"], [data-href], [data-url], [data-to], [data-path], [data-link], [routerlink], [onclick]';
+      const elements = Array.from(document.querySelectorAll<HTMLElement>(interactiveSelector));
+
+      const onclickRegexes = [
+        /(?:window\.)?location(?:\.href)?\s*=\s*['"`]([^'"`]+)['"`]/gi,
+        /(?:window\.)?location\.(?:assign|replace)\(\s*['"`]([^'"`]+)['"`]/gi,
+        /window\.open\(\s*['"`]([^'"`]+)['"`]/gi,
+        /(?:router\.push|navigate)\(\s*['"`]([^'"`]+)['"`]/gi,
+        /history\.(?:pushState|replaceState)\([^,]+,[^,]+,\s*['"`]([^'"`]+)['"`]/gi
+      ];
+
+      for (const el of elements) {
+        for (const attr of attrNames) {
+          const val = el.getAttribute(attr);
+          if (val) results.push(val);
+        }
+
+        const onclick = el.getAttribute('onclick');
+        if (onclick) {
+          for (const re of onclickRegexes) {
+            re.lastIndex = 0;
+            let match: RegExpExecArray | null;
+            while ((match = re.exec(onclick)) !== null) {
+              if (match[1]) results.push(match[1]);
+            }
+          }
+        }
+      }
+
+      return results;
     });
 
     const discoveredUrls = new Set<string>();
 
-    for (const rawHref of rawHrefs) {
-      const normalized = normalizeUrl(rawHref, currentUrl);
+    for (const raw of rawTargets) {
+      const trimmed = raw.trim();
+      if (
+        !trimmed ||
+        trimmed.startsWith('#') ||
+        trimmed.startsWith('javascript:') ||
+        trimmed.startsWith('mailto:') ||
+        trimmed.startsWith('tel:')
+      ) {
+        continue;
+      }
+      const normalized = normalizeUrl(trimmed, currentUrl);
       if (normalized && isValidCrawlTarget(normalized, startOrigin, options)) {
         discoveredUrls.add(normalized);
       }

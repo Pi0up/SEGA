@@ -175,9 +175,18 @@ node dist/index.js audit --url http://localhost:3000 --crawl --max-pages 5 --max
 
 # Exploration multi-pages combinée avec l'audit de conformité WCAG
 node dist/index.js audit --url http://localhost:3000 -c -p 5 -w 2.1AA
+
+# Options de contrôle de l'exploration interactive
+node dist/index.js audit --url http://localhost:3000 -c --max-interactions 15 # Nombre max de clics par page (défaut: 12)
+node dist/index.js audit --url http://localhost:3000 -c --no-interactive     # Désactiver le clic exploratoire sur les boutons
+node dist/index.js audit --url http://localhost:3000 -c --no-scroll          # Désactiver le défilement automatique
 ```
 
 **Ce que vous allez observer :**
+- **Découverte interactive multi-sources :** Prise en compte des liens standards (`<a href>`), des cibles portées par des boutons (`data-href`, `onclick`, `routerLink`, `formaction`), et écoute des transitions SPA via l'API History (`pushState` / `replaceState`).
+- **Défilement progressif (Scroll & Lazy-Loading) :** Défilement fluide par étapes pour déclencher les écouteurs de scroll, les `IntersectionObserver` et les chargements infinis avant capture et extraction.
+- **Divulgation dynamique des menus et contenus repliés :** Clic automatique sur les accordéons fermés, barres de navigation rétractées (menus hamburger), dropdowns et onglets inactifs pour révéler les sections masquées.
+- **Garde-fous et protection contre les actions destructives :** Filtrage préventif des boutons dangereux (mots-clés : suppression, delete, déconnexion, annuler, paiement, panier) et évitement de la soumission de formulaires de saisie.
 - Découverte automatique des liens de navigation (`<a href>`), filtrage des ancres, fichiers PDF/médias et domaines externes.
 - Captures d'écran Desktop et Mobile pour chaque page explorée (`screenshot-p1-...`, `screenshot-p2-...`).
 - Tableau synthétique de cartographie multi-pages dans le rapport Markdown (`AUDIT_REPORT.md`).

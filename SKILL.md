@@ -43,7 +43,8 @@ flowchart LR
   - **Module d'Accessibilité Numérique (WCAG) :** Activer la vérification exhaustive des critères WCAG via `--wcag` (ex: `--wcag` ou `--wcag 2.2AA`), en mono-page ou combiné en multi-pages (`-c -w 2.1AA`).
   - **Analyse Qualitative & Cognitive IA (Regard Humain) :** Activer l'analyse multimodale vision-langage via `--ai` (options: `--ai-provider <gemini|openai|anthropic>`, `--ai-model <nom>`). Le modèle analyse les captures d'écran Desktop (1440px) et Mobile (375px) ainsi que les structures DOM pour évaluer l'encombrement attentionnel, la tonalité de la micro-copie et l'affordance perçue.
   - **Marqueurs visuels in-situ :** Le moteur Playwright injecte automatiquement des cadres et pilules de repérage numérotées sur les éléments en anomalie et capture une cartographie visuelle annotée ainsi que des extraits (snippets) par fiche.
-  - La sonde explore intelligemment les liens internes (`same-origin`), capture les écrans Desktop (1440px) et Mobile (375px) pour chaque page, vérifie les contrastes, la hiérarchie des titres, les erreurs console et les débordements horizontaux.
+  - **Crawl exploratoire interactif :** La sonde explore intelligemment les liens internes (`same-origin`), le défilement progressif (scroll) pour déclencher le lazy-loading / scroll infini et révéler les contenus différés, ainsi que le clic sur les boutons d'action et éléments de divulgation (menus repliés, accordéons, onglets, routes SPA interceptées via History API) tout en évitant les actions destructives.
+  - La sonde capture les écrans Desktop (1440px) et Mobile (375px) pour chaque page, vérifie les contrastes, la hiérarchie des titres, les erreurs console et les débordements horizontaux.
 - **Si du code source est fourni :**
   - Analyser les composants (formulaires, modales, boutons, navigation, états de chargement).
   - Rechercher les anti-patterns d'accessibilité et de feedback.

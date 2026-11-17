@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeUrl, isValidCrawlTarget } from '../src/crawler/link-extractor';
+import { normalizeUrl, isValidCrawlTarget, extractUrlsFromAttributes } from '../src/crawler/link-extractor';
 
 describe('Link Extractor & URL Normalization', () => {
   it('normalizes URLs by removing hashes and tracking parameters', () => {
@@ -52,5 +52,38 @@ describe('Link Extractor & URL Normalization', () => {
         disallowedPatterns: ['/admin/.*']
       })
     ).toBe(false);
+  });
+
+  it('extracts URLs from interactive button and clickable attributes (data-href, routerLink, formaction)', () => {
+    const attrs = {
+      'data-href': '/pricing',
+      routerlink: '/dashboard',
+      formaction: '/checkout',
+      'data-ignore': 'something-else'
+    };
+    const extracted = extractUrlsFromAttributes(attrs);
+    expect(extracted).toContain('/pricing');
+    expect(extracted).toContain('/dashboard');
+    expect(extracted).toContain('/checkout');
+    expect(extracted).not.toContain('something-else');
+  });
+
+  it('extracts destination URLs from onclick navigation scripts', () => {
+    const attrs1 = {
+      onclick: "location.href = '/features'"
+    };
+    expect(extractUrlsFromAttributes(attrs1)).toContain('/features');
+
+    const attrs2 = {
+      onclick: "window.location='/faq'; router.push('/help')"
+    };
+    const extracted2 = extractUrlsFromAttributes(attrs2);
+    expect(extracted2).toContain('/faq');
+    expect(extracted2).toContain('/help');
+
+    const attrs3 = {
+      onclick: "navigate('/contact')"
+    };
+    expect(extractUrlsFromAttributes(attrs3)).toContain('/contact');
   });
 });
